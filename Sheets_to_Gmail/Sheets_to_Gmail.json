@@ -1,0 +1,111 @@
+{
+  "name": "Google Sheets to Gmail",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "cf885618-88d7-4586-a441-0f3c7dcaf380",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_SHEET_URL_HERE",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "e94fd7b4-b3ed-4363-b34a-924fbd937c30",
+      "name": "Get Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn all the sheet rows into ONE email: a subject and a readable body.\nconst rows = $input.all().map(item => item.json);\n\nconst lines = rows.map((row, i) =>\n  `${i + 1}. Name: ${row.Name ?? '-'} | Course: ${row.Course ?? '-'} | Status: ${row.Status ?? '-'}`\n);\n\nconst today = new Date().toISOString().slice(0, 10);\n\nreturn [{\n  json: {\n    subject: `Data Summary from Google Sheet (${today})`,\n    body: [\n      'Hi,',\n      '',\n      `Here is the latest data from the sheet (${rows.length} rows):`,\n      '',\n      ...lines,\n      '',\n      'This email was sent automatically by n8n.',\n    ].join('\\n'),\n  },\n}];"
+      },
+      "id": "2cd81272-d66e-455e-aed3-68ae0fe89f80",
+      "name": "Build Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "your.email@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a79fa73f-f48a-4b20-9df1-390c1a69e952",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Get Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Rows": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
